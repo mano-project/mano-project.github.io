@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" translate="no" class="notranslate" lang="en">
+<head>
+  <title>MANO - DITO</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="google" content="notranslate"/>
+  <meta name="description" content="DITO is a pedagogical TEI transcription editor for manuscript studies within MANO."/>
+  <link rel="icon" type="image/png" href="images/mano-logo_nuovoFont.png"> 
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <link rel="stylesheet" type="text/css" href="css/style.css" media="screen"/>
+
+   <!-- CodeMirror -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/xml/xml.js"></script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/fold/foldgutter.css">
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/fold/foldcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/fold/foldgutter.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/fold/xml-fold.js"></script>
+
+  <style>
+    :root {
+      --mano-primary: #8b3a2b;
+      --mano-primary-dark: #65281f;
+      --mano-soft: #f8f5ef;
+      --mano-paper: #fffdf8;
+      --mano-border: #dee2e6;
+      --mano-muted: #6c757d;
+      --mano-ink: #212529;
+    }
+
+    body {
+      background: #fff;
+      color: var(--mano-ink);
+    }
+
+   
+    .workspace-wrap {
+      max-width: 100%;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+
+    .main-actions {
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(360px, 1.2fr) minmax(300px, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+      min-height: calc(100vh - 320px);
+    }
+
+    .workspace.hide-image {
+      grid-template-columns: minmax(500px, 1.25fr) minmax(360px, 1fr);
+    }
+
+    .workspace.hide-xml {
+      grid-template-columns: minmax(320px, .9fr) minmax(520px, 1.45fr);
+    }
+
+    .workspace.hide-image.hide-xml {
+      grid-template-columns: minmax(600px, 1fr);
+    }
+
+    .workspace.hide-image #imageColumn,
+    .workspace.hide-xml #xmlColumn {
+      display: none;
+    }
+
+    .dito-column {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column-card {
+      border: 1px solid var(--mano-border);
+      border-radius: .5rem;
+      background: #fff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 520px;
+    }
+
+    .column-header {
+      padding: .75rem .85rem;
+      background: var(--mano-soft);
+      border-bottom: 1px solid var(--mano-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+    }
+
+    .column-title {
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .column-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: .85rem;
+    }
+
+    #imageWrapper {
+      height: 100%;
+      min-height: 430px;
+      border: 1px solid var(--mano-border);
+      border-radius: .5rem;
+      background: #f8f9fa;
+      overflow: auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #pageImage {
+      transform-origin: top left;
+      display: none;
+      max-width: none;
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(0,0,0,.12);
+    }
+
+    .empty-state {
+      color: var(--mano-muted);
+      text-align: center;
+      max-width: 280px;
+      line-height: 1.45;
+      padding: 1rem;
+    }
+
+    #teiToolbar {
+      border: 1px solid var(--mano-border);
+      border-radius: .5rem;
+      background: var(--mano-soft);
+      padding: .65rem .85rem;
+      margin: 0 auto 1rem auto;
+      max-width: 100%;
+    }
+
+    .tei-toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem .45rem;
+      align-items: center;
+      margin-bottom: .35rem;
+    }
+
+    .tei-toolbar-row:last-child { margin-bottom: 0; }
+
+    .toolbar-label {
+      color: var(--mano-muted);
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      min-width: 72px;
+    }
+
+    #transcriptionEditor {
+      min-height: 430px;
+      height: 100%;
+      border: 1px solid var(--mano-border);
+      border-radius: .5rem;
+      background: var(--mano-paper);
+      padding: 1rem;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      outline: none;
+      white-space: pre-wrap;
+    }
+
+    #transcriptionEditor:empty::before {
+      content: "Start your transcription here. If you have manuscript images, load them in the left panel. Select words and use the toolbar to encode structure, entities, and editorial interventions.";
+      color: #8a8f94;
+    }
+
+    .tei-mark {
+      border-bottom: 2px solid #c49a4a;
+      background: rgba(196,154,74,.14);
+      border-radius: .2rem;
+      padding: 0 .12rem;
+    }
+    .tei-person { border-bottom-color: #8b3a2b; background: rgba(139,58,43,.12); }
+    .tei-place { border-bottom-color: #63784f; background: rgba(99,120,79,.14); }
+    .tei-date { border-bottom-color: #0d6efd; background: rgba(13,110,253,.08); }
+    .tei-event { border-bottom-color: #6f42c1; background: rgba(111,66,193,.10); }
+    .tei-del { text-decoration: line-through; opacity: .8; }
+    .tei-add { vertical-align: super; font-size: .85em; }
+    .tei-gap { color: var(--mano-muted); border: 1px dashed #adb5bd; background: rgba(108,117,125,.08); }
+
+    /*#xmlEditor {
+      width: 100%;
+      min-height: 430px;
+      height: 100%;
+      resize: none;
+      background-color: #f8f9fa;
+      border: 1px solid #ccc;
+      border-radius: .5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      padding: .75rem;
+      white-space: pre;
+    }*/
+    .CodeMirror {
+      height: 100%;
+      min-height: 430px;
+      background-color: #f8f9fa;
+      border: 1px solid #ccc;
+      border-radius: .5rem;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .status-line {
+      min-height: 1.4rem;
+      color: var(--mano-muted);
+      font-size: .85rem;
+    }
+
+    .hidden-file-input { display:none; }
+
+    @media (max-width: 1100px) {
+      .workspace,
+      .workspace.hide-image,
+      .workspace.hide-xml,
+      .workspace.hide-image.hide-xml {
+        display: block;
+      }
+      .dito-column { margin-bottom: 1rem; }
+      .workspace.hide-image #imageColumn,
+      .workspace.hide-xml #xmlColumn { display: none; }
+      .column-card { min-height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar bg-body-tertiary ">
+    <div class="container-fluid d-flex justify-content-between align-items-center position-relative py-2">
+
+        <!-- Invisible spacer to balance layout -->
+        <div style="width: 80px;"></div>
+
+        <!-- Centered logo -->
+        <div class="position-absolute start-50 translate-middle-x text-center">
+        <a class="navbar-brand" href="index.html">
+            <img src="images/mano-logo_nuovoFont.png" alt="MANO project logo" width="65" class="d-inline-block align-text-top">
+        </a>
+        </div>
+
+        <!-- Offcanvas toggle aligned right -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar"
+        aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="offcanvasNavbarLabel">&lt;MANO&gt;</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <ul class="navbar-nav justify-content-end flex-grow-1 pe-3">
+            <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="resources.html">Resources</a></li>
+            <li class="nav-item"><a class="nav-link" href="editor.html">Metadata Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="collection.html">Metadata Collection</a></li>
+            <li class="nav-item"><a class="nav-link active" href="viewer.html">Transcription Viewer</a></li>
+            <li class="nav-item"><a class="nav-link" href="documentation.html">Documentation</a></li>
+            <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+            </ul>
+        </div>
+        </div>
+    </div>
+  </nav>
+
+  <div class="workspace-wrap mt-4 mb-3">
+    <button onclick="history.back()" class="btn back-btn btn-sm btn-outline-secondary" aria-label="Go back">Back</button>
+    <h1 class="page-title">DITO</h1>
+    <h3 class="hp-subtitle text-center">Digital Interface for Transciptions Online</h3>
+    
+
+    <div class="row align-items-end mt-4 mb-0">
+      <!-- Button column -->
+      <div class="col-12 col-md-4 d-flex justify-content-start mb-md-0 main-actions">
+        <button type="button" class="btn btn-primary responsive-btn" data-bs-toggle="modal" data-bs-target="#infoDITO" aria-label="Open About Transcription Viewer">
+          <i class="bi bi-info-circle"></i> About
+        </button>
+      </div>
+
+      <div class="col-12 col-md-4 text-start text-md-center mb-md-0 main-actions">
+        <button id="loadProjectBtn" class="btn btn-outline-primary btn-sm" type="button"><i class="bi bi-folder2-open"></i> Load project</button>
+        <button id="saveProjectBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-download"></i> Save project</button>
+      </div>
+
+      <div class="col-12 col-md-4 d-flex justify-content-start justify-content-md-end main-actions">
+        <button id="toggleImageBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-image"></i> Hide Image</button>
+      <button id="toggleXmlBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-code-slash"></i> Hide XML</button>
+      </div>
+    </div>
+
+    <div class="mt-2 mb-5 d-flex justify-content-center gap-2">
+      <button id="loadSampleBtn" class="btn btn-secondary btn-sm" type="button"><i class="bi bi-file-earmark-text"></i> Load sample</button>
+    </div>
+
+    <!-- About Transcription Viewer Modal -->
+    <div class="modal fade" id="infoDITO" tabindex="-1" aria-labelledby="infoDITOLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="infoDITOLabel">About DITO</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" aria-label="Close">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input id="projectInput" class="hidden-file-input" type="file" webkitdirectory directory multiple>
+    <input id="imageInput" class="hidden-file-input" type="file" accept="image/*" multiple>
+    <input id="xmlInput" class="hidden-file-input" type="file" accept=".xml,.tei,text/xml">
+
+    <div id="teiToolbar" aria-label="TEI toolbar">
+              <div class="tei-toolbar-row">
+                <span class="toolbar-label">Structure</span>
+                <button class="btn btn-outline-secondary btn-sm" data-insert="pb" type="button">Page</button>
+                <button class="btn btn-outline-secondary btn-sm" data-insert="cb" type="button">Column</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="header" type="button">Header</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="footer" type="button">Footer</button>
+                <button class="btn btn-outline-secondary btn-sm" data-insert="lb-no" type="button">Word break</button>
+              </div>
+              <div class="tei-toolbar-row">
+                <span class="toolbar-label">Entities</span>
+                <button class="btn btn-outline-secondary btn-sm" data-entity="person" type="button">Person</button>
+                <button class="btn btn-outline-secondary btn-sm" data-entity="place" type="button">Place</button>
+                <button class="btn btn-outline-secondary btn-sm" data-entity="date" type="button">Date</button>
+                <button class="btn btn-outline-secondary btn-sm" data-entity="event" type="button">Event</button>
+              </div>
+              <div class="tei-toolbar-row">
+                <span class="toolbar-label">Editorial</span>
+                <button class="btn btn-outline-secondary btn-sm" id="abbrBtn" type="button">Abbreviation</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="note" type="button">Note</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="del" type="button">Del</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="add" type="button">Add</button>
+                <button class="btn btn-outline-secondary btn-sm" data-insert="gap" type="button">Gap</button>
+                <button class="btn btn-outline-secondary btn-sm" data-wrap="unclear" type="button">Unclear</button>
+              </div>
+            </div>
+
+    <div id="workspace" class="workspace">
+      <div id="imageColumn" class="dito-column">
+        <div class="column-card">
+          <div class="column-header">
+            <label class="form-label m-0">Image</label>
+            <div class="d-flex gap-1 flex-wrap justify-content-end">
+              <button id="loadImagesBtn" class="btn btn-outline-primary btn-sm" type="button">Load images</button>
+              <button id="hideImageBtn" class="btn btn-outline-secondary btn-sm" type="button">Hide</button>
+            </div>
+          </div>
+          <div class="column-body">
+            <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
+              <button class="btn btn-sm btn-outline-primary" id="prevImageBtn" type="button">Previous</button>
+              <select id="imageSelector" class="form-select form-select-sm w-auto"><option>No images</option></select>
+              <button class="btn btn-sm btn-outline-primary" id="nextImageBtn" type="button">Next</button>
+            </div>
+            <div id="imageWrapper">
+              <div id="emptyImageState" class="empty-state">
+                <strong>No image loaded.</strong><br>
+                You can still transcribe without images, or load one or more manuscript images here.
+              </div>
+              <img id="pageImage" alt="Loaded manuscript page">
+            </div>
+            <div class="mt-2 text-center">
+              <button class="btn btn-sm btn-outline-secondary" id="zoomOutBtn" type="button" aria-label="Zoom out">−</button>
+              <button class="btn btn-sm btn-outline-secondary" id="zoomInBtn" type="button" aria-label="Zoom in">+</button>
+              <button class="btn btn-sm btn-outline-secondary" id="resetZoomBtn" type="button" aria-label="Reset zoom">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="transcriptionColumn" class="dito-column">
+        <div class="column-card">
+          <div class="column-header">
+            <label class="form-label m-0">Transcription</label>
+            <span class="status-line" id="statusLine">Ready.</span>
+          </div>
+          <div class="column-body">
+          
+            <div id="transcriptionEditor" contenteditable="true" spellcheck="false"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="xmlColumn" class="dito-column">
+        <div class="column-card">
+          <div class="column-header">
+            <label class="form-label m-0">XML</label>
+            <div class="d-flex gap-1 flex-wrap justify-content-end">
+              <button id="hideXmlBtn" class="btn btn-outline-secondary btn-sm" type="button">Hide</button>
+            </div>
+          </div>
+          <div class="column-body">
+            <textarea id="xmlEditor" aria-label="TEI XML editor"></textarea>
+            <div class="mt-2 d-flex justify-content-between gap-2 flex-wrap">
+              <button id="updateFromXmlBtn" class="btn btn-primary btn-sm" type="button">Update transcription from XML</button>
+              <button id="refreshXmlBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh XML</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer bg-body-tertiary text-center py-4">
+              <div class="container">
+
+              <!-- Logo centered -->
+              <div class="mb-3">
+                  <a class="navbar-brand" href="index.html">
+                  <img src="images/mano-logo_nuovoFont.png" alt="MANO project logo" width="50">
+                  </a>
+              </div>
+
+              <!-- Links centered in one line -->
+              <div class="mb-3">
+                  <a class="footer-link mx-2" href="index.html">Home</a>
+                  <a class="footer-link mx-2" href="resources.html">Resources</a>
+                  <a class="footer-link mx-2" href="editor.html">Metadata Editor</a>
+                  <a class="footer-link mx-2" href="collection.html">Metadata Collection</a>
+                  <a class="footer-link mx-2" href="viewer.html">Transcription Viewer</a>
+                  <a class="footer-link mx-2" href="documentation.html">Documentation</a>
+                  <a class="footer-link mx-2" href="about.html">About</a>
+              </div>
+
+              <!-- Copyright centered -->
+              <div class="text-center mt-2">
+                  <span>© 2025 <span class="mano">&lt;MANO&gt;</span></span>
+              </div>
+
+              </div>
+  </footer>
+  <div class="py-1 text-center">
+      <small>
+      <span class="m-1">
+          <a href="imprint.html" style="color: black!important">Imprint & Privacy</a>
+      </span> |
+      <span class="m-1">
+          <a href="https://github.com/orgs/mano-project/repositories" target="_blank" style="color: black!important"><i class="fa-brands fa-github"></i> GitHub Repositories</a>
+      </span> |
+      <span class="m-1">
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" style="color: black!important">CC BY-NC-SA 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="Creative Commons" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="Attribution" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="Non Commercial" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="Share Alike" style="max-width: 1em;max-height:1em;margin-left: .2em;">
+      </span>
+      </small>
+  </div>
+
+<dialog id="entityDialog" class="rounded-3 border-0 shadow p-0">
+  <form method="dialog" class="p-3" style="min-width:min(430px, calc(100vw - 2rem));">
+    <h5 id="entityDialogTitle">Entity</h5>
+    <div class="mb-2">
+      <label class="form-label">Selected text</label>
+      <input id="entityText" class="form-control" type="text">
+    </div>
+    <div class="mb-2">
+      <label class="form-label">Internal ID</label>
+      <input id="entityId" class="form-control" type="text" placeholder="person_001">
+    </div>
+    <div class="mb-2">
+      <label class="form-label">External ID or URI, optional</label>
+      <input id="entityExternal" class="form-control" type="text" placeholder="Wikidata Q... or URI">
+    </div>
+    <div class="text-end mt-3">
+      <button class="btn btn-outline-secondary btn-sm" value="cancel" type="button" onclick="document.getElementById('entityDialog').close()">Cancel</button>
+      <button id="applyEntityBtn" class="btn btn-primary btn-sm" type="button">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="abbrDialog" class="rounded-3 border-0 shadow p-0">
+  <form method="dialog" class="p-3" style="min-width:min(430px, calc(100vw - 2rem));">
+    <h5>Abbreviation</h5>
+    <div class="mb-2">
+      <label class="form-label">Abbreviation</label>
+      <input id="abbrText" class="form-control" type="text">
+    </div>
+    <div class="mb-2">
+      <label class="form-label">Expansion</label>
+      <input id="abbrExpansion" class="form-control" type="text">
+    </div>
+    <div class="text-end mt-3">
+      <button class="btn btn-outline-secondary btn-sm" value="cancel" type="button" onclick="document.getElementById('abbrDialog').close()">Cancel</button>
+      <button id="applyAbbrBtn" class="btn btn-primary btn-sm" type="button">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const workspace = document.getElementById('workspace');
+  const editor = document.getElementById('transcriptionEditor');
+  const xmlEditor = document.getElementById('xmlEditor');
+  const statusLine = document.getElementById('statusLine');
+  const imageInput = document.getElementById('imageInput');
+  const projectInput = document.getElementById('projectInput');
+  const xmlInput = document.getElementById('xmlInput');
+  const pageImage = document.getElementById('pageImage');
+  const emptyImageState = document.getElementById('emptyImageState');
+  const imageSelector = document.getElementById('imageSelector');
+  const codeMirrorEditor = CodeMirror.fromTextArea(xmlEditor, {
+    mode: 'application/xml',
+    lineNumbers: true,
+    lineWrapping: true,
+    tabSize: 2,
+    theme: 'default',
+    foldGutter: true,
+    gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter']
+  });
+
+  let images = [];
+  let currentImageIndex = 0;
+  let currentZoom = 1;
+
+  // One transcription per image/page.
+  // Each item stores the HTML content of the editor for that page.
+  let pageTranscriptions = [];
+  let isSwitchingPage = false;
+
+  let savedRange = null;
+  let currentEntityType = null;
+  let importedRawXml = '';
+  const indexes = { person: [], place: [], date: [], event: [], abbr: [] };
+
+  function setStatus(msg) { statusLine.textContent = msg; }
+
+  function escapeXml(str = '') {
+    return String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function slug(str) {
+    return String(str || 'item')
+      .trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'item';
+  }
+
+  function nextId(type) {
+    const prefix = type === 'person' ? 'person' : type === 'place' ? 'place' : type === 'event' ? 'event' : type === 'date' ? 'date' : 'item';
+    return `${prefix}_${String(indexes[type].length + 1).padStart(3, '0')}`;
+  }
+
+  function trimRangeWhitespace(range) {
+  const newRange = range.cloneRange();
+
+  while (
+    newRange.toString().length &&
+    /^\s/.test(newRange.toString())
+  ) {
+    newRange.setStart(newRange.startContainer, newRange.startOffset + 1);
+  }
+
+  while (
+    newRange.toString().length &&
+    /\s$/.test(newRange.toString())
+  ) {
+    newRange.setEnd(newRange.endContainer, newRange.endOffset - 1);
+  }
+
+  return newRange;
+}
+
+function saveSelection() {
+  const sel = window.getSelection();
+
+  if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
+    savedRange = trimRangeWhitespace(sel.getRangeAt(0)).cloneRange();
+  }
+}
+  function restoreSelection() {
+    if (!savedRange) return false;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+    return true;
+  }
+
+  function selectedText() {
+  if (savedRange) return savedRange.toString().trim();
+
+  const sel = window.getSelection();
+  return sel ? sel.toString().trim() : '';
+}
+
+  function insertHtmlAtSelection(html) {
+    editor.focus();
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const frag = template.content;
+    const last = frag.lastChild;
+    range.insertNode(frag);
+    if (last) {
+      range.setStartAfter(last);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    refreshXml();
+    setStatus('Updated transcription.');
+  }
+
+  function wrapSelection(kind) {
+    saveSelection();
+    const text = selectedText();
+    if (!text) { alert('Select a word or passage first.'); return; }
+    const map = {
+      note: ['note', 'tei-mark'],
+      del: ['del', 'tei-mark tei-del'],
+      add: ['add', 'tei-mark tei-add'],
+      unclear: ['unclear', 'tei-mark'],
+      header: ['fw', 'tei-mark', 'header'],
+      footer: ['fw', 'tei-mark', 'footer']
+    };
+    const [tei, cls, type] = map[kind];
+    const extra = type ? ` data-type="${type}"` : '';
+    insertHtmlAtSelection(`<span class="${cls}" data-tei="${tei}"${extra}>${escapeXml(text)}</span>`);
+  }
+
+  function insertToken(type) {
+    saveSelection();
+    if (type === 'lb') {
+      insertHtmlAtSelection(`<br data-tei="lb">&#8203;`);
+    }
+    if (type === 'lb-no') insertHtmlAtSelection(`<span class="tei-lb" data-tei="lb" data-break="no">↵</span>`);
+    if (type === 'gap') insertHtmlAtSelection(`<span class="tei-mark tei-gap" data-tei="gap" data-reason="lost">[gap]</span>`);
+    if (type === 'pb') {
+      const n = prompt('Page / folio number:', images[currentImageIndex]?.base || '1r');
+      if (n) insertHtmlAtSelection(`<span class="tei-lb" data-tei="pb" data-n="${escapeXml(n)}">[folio ${escapeXml(n)}]</span>\n`);
+    }
+    if (type === 'cb') {
+      const n = prompt('Column:', 'a');
+      if (n) insertHtmlAtSelection(`<span class="tei-lb" data-tei="cb" data-n="${escapeXml(n)}">[col. ${escapeXml(n)}]</span>\n`);
+    }
+  }
+
+  function openEntityDialog(type) {
+    saveSelection();
+    currentEntityType = type;
+    const text = selectedText();
+    if (!text) { alert('Select a word or passage first.'); return; }
+    document.getElementById('entityDialogTitle').textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    document.getElementById('entityText').value = text;
+    document.getElementById('entityId').value = nextId(type);
+    document.getElementById('entityExternal').value = '';
+    document.getElementById('entityDialog').showModal();
+  }
+
+  function applyEntity() {
+    const type = currentEntityType;
+    const label = document.getElementById('entityText').value.trim();
+    const id = slug(document.getElementById('entityId').value.trim() || nextId(type));
+    const external = document.getElementById('entityExternal').value.trim();
+    if (!label) return;
+    if (!indexes[type].some(item => item.id === id)) indexes[type].push({ id, label, external });
+    const tei = type === 'person' ? 'persName' : type === 'place' ? 'placeName' : type === 'event' ? 'eventName' : 'date';
+    insertHtmlAtSelection(`<span class="tei-mark tei-${type}" data-tei="${tei}" data-ref="#${id}">${escapeXml(label)}</span>`);
+    document.getElementById('entityDialog').close();
+  }
+
+  function openAbbrDialog() {
+    saveSelection();
+    const text = selectedText();
+    if (!text) { alert('Select an abbreviation first.'); return; }
+    document.getElementById('abbrText').value = text;
+    document.getElementById('abbrExpansion').value = '';
+    document.getElementById('abbrDialog').showModal();
+  }
+
+  function applyAbbr() {
+    const abbr = document.getElementById('abbrText').value.trim();
+    const expan = document.getElementById('abbrExpansion').value.trim();
+    if (!abbr || !expan) return;
+    if (!indexes.abbr.some(item => item.abbr === abbr && item.expan === expan)) indexes.abbr.push({ abbr, expan });
+    insertHtmlAtSelection(`<span class="tei-mark" data-tei="choice-abbr" data-abbr="${escapeXml(abbr)}" data-expan="${escapeXml(expan)}">${escapeXml(abbr)}</span>`);
+    document.getElementById('abbrDialog').close();
+  }
+
+  function normalizeEditorText(text = '') {
+    return String(text)
+      .replace(/\u200B/g, '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[ \t\r\n]+/g, ' ');
+  }
+
+  function nodeToTei(node) {
+    if (node.nodeType === Node.TEXT_NODE) return escapeXml(normalizeEditorText(node.textContent));
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const el = node;
+    const content = Array.from(el.childNodes).map(nodeToTei).join('');
+    const tei = el.dataset.tei;
+    
+
+    if (el.tagName === 'BR' && tei === 'lb') {
+      return '<lb/>';
+    }
+   if (!tei) {
+      if (el.tagName === 'DIV' || el.tagName === 'P') {
+        return content;
+      }
+      return content;
+    }
+
+    
+    if (tei === 'lb') return `<lb${el.dataset.break === 'no' ? ' break="no"' : ''}/>`;
+    if (tei === 'pb') return `<pb n="${escapeXml(el.dataset.n || '')}"${images[currentImageIndex] ? ` facs="#${slug(images[currentImageIndex].base)}"` : ''}/>`;
+    if (tei === 'cb') return `<cb n="${escapeXml(el.dataset.n || '')}"/>`;
+    if (tei === 'gap') return `<gap reason="${escapeXml(el.dataset.reason || 'lost')}"/>`;
+    if (tei === 'choice-abbr') return `<choice><abbr>${escapeXml(el.dataset.abbr || el.textContent)}</abbr><expan>${escapeXml(el.dataset.expan || '')}</expan></choice>`;
+    if (tei === 'fw') return `<fw type="${escapeXml(el.dataset.type || '')}">${content}</fw>`;
+    if (['persName','placeName','eventName','date'].includes(tei)) {
+      const ref = el.dataset.ref ? ` ref="${escapeXml(el.dataset.ref)}"` : '';
+      return `<${tei}${ref}>${content}</${tei}>`;
+    }
+    return `<${tei}>${content}</${tei}>`;
+  }
+
+  function buildFacsimile() {
+    if (!images.length) return '';
+
+    const surfaces = images.map(img => {
+      const surfaceId = slug(img.base);
+      return `    <surface xml:id="${surfaceId}" n="${escapeXml(img.base)}">
+        <graphic url="images/${escapeXml(img.name)}"/>
+      </surface>`;
+    }).join('\n');
+
+    return `  <facsimile>
+  ${surfaces}
+    </facsimile>
+  `;
+  }
+
+  function buildIndexes() {
+    const person = indexes.person.length ? `        <listPerson>\n${indexes.person.map(p => `          <person xml:id="${escapeXml(p.id)}"><persName>${escapeXml(p.label)}</persName>${p.external ? `<idno type="external">${escapeXml(p.external)}</idno>` : ''}</person>`).join('\n')}\n        </listPerson>\n` : '';
+    const place = indexes.place.length ? `        <listPlace>\n${indexes.place.map(p => `          <place xml:id="${escapeXml(p.id)}"><placeName>${escapeXml(p.label)}</placeName>${p.external ? `<idno type="external">${escapeXml(p.external)}</idno>` : ''}</place>`).join('\n')}\n        </listPlace>\n` : '';
+    const event = indexes.event.length ? `        <listEvent>\n${indexes.event.map(p => `          <event xml:id="${escapeXml(p.id)}"><label>${escapeXml(p.label)}</label>${p.external ? `<idno type="external">${escapeXml(p.external)}</idno>` : ''}</event>`).join('\n')}\n        </listEvent>\n` : '';
+    const abbr = indexes.abbr.length ? `        <list type="abbreviations">\n${indexes.abbr.map(a => `          <item><abbr>${escapeXml(a.abbr)}</abbr><expan>${escapeXml(a.expan)}</expan></item>`).join('\n')}\n        </list>\n` : '';
+    if (!person && !place && !event && !abbr) return '';
+    return `      <particDesc>\n${person}${place}${event}${abbr}      </particDesc>\n`;
+  }
+
+  function indentXml(xml, spaces) {
+    const pad = ' '.repeat(spaces);
+    return String(xml).split('\n').map(line => line ? pad + line : line).join('\n');
+  }
+  
+  function splitEditorIntoLines() {
+    const xml = Array.from(editor.childNodes).map(nodeToTei).join('');
+
+    return xml
+      .split(/<lb[^>]*\/>/)
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+  }
+
+  function htmlToTeiLines(html) {
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+
+    const xml = Array.from(temp.childNodes)
+      .map(nodeToTei)
+      .join('');
+
+    if (!xml.replace(/<lb[^>]*\/>/g, '').trim()) {
+      return [];
+    }
+
+    return xml
+      .split(/<lb[^>]*\/>/)
+      .map(line => line.trim());
+  }
+
+  function buildBodyWithPages() {
+    // Save the currently visible editor before serializing.
+    saveCurrentPageTranscription();
+
+    // Case 1: no images loaded → one transcription block only.
+    if (!images.length) {
+      const pageHtml = editor.innerHTML || '';
+      const lines = htmlToTeiLines(pageHtml);
+
+      const content = lines.length
+        ? lines.map((line, lineIndex) => `        <lb n="${lineIndex + 1}"/>${line}`).join('\n')
+        : '';
+
+      return content
+        ? `      <p>
+      ${content}
+            </p>`
+        : `      <p/>`;
+      }
+
+    // Case 2: images loaded → one <pb/> + <p> per image.
+    ensurePageTranscriptions();
+
+    return images.map((img, pageIndex) => {
+      const surfaceId = slug(img.base);
+      const pageHtml = pageTranscriptions[pageIndex] || '';
+      const lines = htmlToTeiLines(pageHtml);
+
+      const content = lines.length
+        ? lines.map((line, lineIndex) => `        <lb n="${lineIndex + 1}"/>${line}`).join('\n')
+        : '';
+
+      return content
+        ? `      <pb n="${pageIndex + 1}" facs="#${surfaceId}"/>
+            <p>
+      ${content}
+            </p>`
+        : `      <pb n="${pageIndex + 1}" facs="#${surfaceId}"/>
+            <p/>`;
+      }).join('\n');
+  }
+
+
+  function buildTei() {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+  <TEI xmlns="http://www.tei-c.org/ns/1.0">
+    <teiHeader>
+      <fileDesc>
+        <titleStmt>
+          <title>DITO transcription</title>
+        </titleStmt>
+        <publicationStmt>
+          <p>Created with DITO for MANO.</p>
+        </publicationStmt>
+        <sourceDesc>
+          <p>Manuscript transcription project.</p>
+        </sourceDesc>
+      </fileDesc>
+  ${buildIndexes()}  </teiHeader>
+  ${buildFacsimile()}  <text>
+      <body>
+        <div type="transcription">
+  ${buildBodyWithPages()}
+        </div>
+      </body>
+    </text>
+  </TEI>
+  `;
+  }
+
+  function refreshXml() {
+    codeMirrorEditor.setValue(buildTei());
+  }
+
+  function firstByLocalName(root, localName) {
+    return Array.from(root.getElementsByTagName('*')).find(el => el.localName === localName) || null;
+  }
+
+  function allByLocalName(root, localName) {
+    return Array.from(root.getElementsByTagName('*')).filter(el => el.localName === localName);
+  }
+
+  function extractIndexesFromXmlDoc(doc) {
+    Object.keys(indexes).forEach(k => indexes[k] = []);
+
+    allByLocalName(doc, 'person').forEach(person => {
+      const id = person.getAttribute('xml:id') || person.getAttribute('id');
+      const label = firstByLocalName(person, 'persName')?.textContent?.trim() || id || 'person';
+      const external = firstByLocalName(person, 'idno')?.textContent?.trim() || '';
+      if (id && !indexes.person.some(item => item.id === id)) indexes.person.push({ id, label, external });
+    });
+
+    allByLocalName(doc, 'place').forEach(place => {
+      const id = place.getAttribute('xml:id') || place.getAttribute('id');
+      const label = firstByLocalName(place, 'placeName')?.textContent?.trim() || id || 'place';
+      const external = firstByLocalName(place, 'idno')?.textContent?.trim() || '';
+      if (id && !indexes.place.some(item => item.id === id)) indexes.place.push({ id, label, external });
+    });
+
+    allByLocalName(doc, 'event').forEach(event => {
+      const id = event.getAttribute('xml:id') || event.getAttribute('id');
+      const label = firstByLocalName(event, 'label')?.textContent?.trim() || id || 'event';
+      const external = firstByLocalName(event, 'idno')?.textContent?.trim() || '';
+      if (id && !indexes.event.some(item => item.id === id)) indexes.event.push({ id, label, external });
+    });
+
+    allByLocalName(doc, 'date').forEach(date => {
+      const ref = date.getAttribute('ref');
+      const id = ref ? ref.replace(/^#/, '') : (date.getAttribute('xml:id') || date.getAttribute('id'));
+      const label = date.textContent?.trim() || id || 'date';
+      if (id && !indexes.date.some(item => item.id === id)) indexes.date.push({ id, label, external: '' });
+    });
+
+    allByLocalName(doc, 'choice').forEach(choice => {
+      const abbr = firstByLocalName(choice, 'abbr')?.textContent?.trim() || '';
+      const expan = firstByLocalName(choice, 'expan')?.textContent?.trim() || '';
+      if (abbr && expan && !indexes.abbr.some(item => item.abbr === abbr && item.expan === expan)) indexes.abbr.push({ abbr, expan });
+    });
+  }
+
+  
+
+  
+
+  function getElementsByLocalName(root, name) {
+    return Array.from(root.getElementsByTagName('*')).filter(el => el.localName === name);
+  }
+
+  function editorHtmlFromTeiNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (/^\s*$/.test(node.textContent)) return '';
+      return escapeXml(node.textContent.replace(/\s+/g, ' '));
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const name = node.localName;
+    const content = Array.from(node.childNodes).map(editorHtmlFromTeiNode).join('');
+
+    if (name === 'lb') {
+     return `<br data-tei="lb">`;
+    }
+
+    if (name === 'persName') return `<span class="tei-mark tei-person" data-tei="persName" data-ref="${node.getAttribute('ref') || ''}">${content}</span>`;
+    if (name === 'placeName') return `<span class="tei-mark tei-place" data-tei="placeName" data-ref="${node.getAttribute('ref') || ''}">${content}</span>`;
+    if (name === 'date') return `<span class="tei-mark tei-date" data-tei="date" data-ref="${node.getAttribute('ref') || ''}">${content}</span>`;
+    if (name === 'eventName') return `<span class="tei-mark tei-event" data-tei="eventName" data-ref="${node.getAttribute('ref') || ''}">${content}</span>`;
+
+    if (name === 'note') return `<span class="tei-mark" data-tei="note">${content}</span>`;
+    if (name === 'del') return `<span class="tei-mark tei-del" data-tei="del">${content}</span>`;
+    if (name === 'add') return `<span class="tei-mark tei-add" data-tei="add">${content}</span>`;
+    if (name === 'unclear') return `<span class="tei-mark" data-tei="unclear">${content}</span>`;
+    if (name === 'gap') return `<span class="tei-mark tei-gap" data-tei="gap" data-reason="${node.getAttribute('reason') || 'lost'}">[gap]</span>`;
+
+    if (name === 'choice') {
+      const abbr = getElementsByLocalName(node, 'abbr')[0]?.textContent || '';
+      const expan = getElementsByLocalName(node, 'expan')[0]?.textContent || '';
+      return `<span class="tei-mark" data-tei="choice-abbr" data-abbr="${escapeXml(abbr)}" data-expan="${escapeXml(expan)}">${escapeXml(abbr)}</span>`;
+    }
+
+    if (name === 'fw') {
+      return `<span class="tei-mark" data-tei="fw" data-type="${node.getAttribute('type') || ''}">${content}</span>`;
+    }
+
+    return content;
+  }
+
+  function editorHtmlFromTeiParagraph(p) {
+    let firstLbSkipped = false;
+
+    return Array.from(p.childNodes).map(node => {
+      if (
+        node.nodeType === Node.ELEMENT_NODE &&
+        node.localName === 'lb' &&
+        !firstLbSkipped
+      ) {
+        firstLbSkipped = true;
+        return '';
+      }
+
+      return editorHtmlFromTeiNode(node);
+    }).join('').trim();
+  }
+
+  function loadTeiXmlIntoPages(xml) {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+
+    if (doc.querySelector('parsererror')) {
+      alert('The XML file could not be parsed.');
+      return;
+    }
+
+    extractIndexesFromXmlDoc(doc);
+
+    const pbs = getElementsByLocalName(doc, 'pb');
+    const pages = [];
+
+    if (pbs.length) {
+      pbs.forEach(pb => {
+        let next = pb.nextElementSibling;
+
+        while (next && next.localName !== 'p') {
+          next = next.nextElementSibling;
+        }
+
+        const html = next
+          ? editorHtmlFromTeiParagraph(next)
+          : '';
+
+        pages.push(html);
+      });
+    } else {
+      const body = getElementsByLocalName(doc, 'body')[0] || doc.documentElement;
+      pages.push(Array.from(body.childNodes).map(editorHtmlFromTeiNode).join('').trim());
+    }
+
+    pageTranscriptions = pages;
+
+    if (images.length) {
+      ensurePageTranscriptions();
+      currentImageIndex = 0;
+      editor.innerHTML = pageTranscriptions[0] || '';
+    } else {
+      editor.innerHTML = pageTranscriptions[0] || '';
+    }
+
+    //xmlEditor.value = xml;
+    codeMirrorEditor.setValue(xml);
+    setStatus('Project loaded from TEI/XML.');
+  }
+
+  function updateTranscriptionFromXml() {
+    const xml = codeMirrorEditor.getValue();
+    importedRawXml = xml;
+    loadTeiXmlIntoPages(xml);
+  }
+
+  function loadImages(files) {
+    const newImages = Array.from(files)
+      .filter(file => file.type.startsWith('image/'))
+      .map(file => ({
+        file,
+        name: file.name,
+        base: file.name.replace(/\.[^.]+$/, ''),
+        url: URL.createObjectURL(file)
+      }));
+
+    if (!newImages.length) return;
+
+    saveCurrentPageTranscription();
+
+    const startIndex = images.length;
+
+    images = images.concat(newImages);
+
+    newImages.forEach(() => {
+      pageTranscriptions.push('');
+    });
+
+    renderImageSelector();
+    showImage(startIndex);
+    refreshXml();
+
+    setStatus(`${newImages.length} image(s) added.`);
+  }
+
+  function renderImageSelector() {
+    imageSelector.innerHTML = '';
+    if (!images.length) {
+      imageSelector.innerHTML = '<option>No images</option>';
+      pageImage.style.display = 'none';
+      pageImage.removeAttribute('src');
+      emptyImageState.style.display = 'block';
+      return;
+    }
+    images.forEach((img, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = img.base;
+      imageSelector.appendChild(opt);
+    });
+    showImage(0);
+  }
+
+  function saveCurrentPageTranscription() {
+    if (!images.length) return;
+    pageTranscriptions[currentImageIndex] = editor.innerHTML;
+  }
+
+  function loadCurrentPageTranscription() {
+    if (!images.length) return;
+    editor.innerHTML = pageTranscriptions[currentImageIndex] || '';
+  }
+
+  function ensurePageTranscriptions() {
+    pageTranscriptions = images.map((_, index) => pageTranscriptions[index] || '');
+  }
+
+  function showImage(index) {
+    if (!images[index]) return;
+
+    if (!isSwitchingPage) {
+      saveCurrentPageTranscription();
+    }
+
+    isSwitchingPage = true;
+
+    currentImageIndex = index;
+    currentZoom = 1;
+
+    imageSelector.value = String(index);
+    emptyImageState.style.display = 'none';
+    pageImage.src = images[index].url;
+    pageImage.style.display = 'block';
+    pageImage.style.transform = 'scale(1)';
+
+    loadCurrentPageTranscription();
+
+    isSwitchingPage = false;
+    refreshXml();
+
+    setStatus(`Editing page ${index + 1} of ${images.length}: ${images[index].base}`);
+  }
+
+  function zoom(delta) {
+    if (!images.length) return;
+    currentZoom = Math.max(0.2, Math.min(4, currentZoom + delta));
+    pageImage.style.transform = `scale(${currentZoom})`;
+  }
+
+  function createNewProject() {
+    if (!confirm('Create a new empty transcription project? Unsaved work will be lost.')) return;
+    editor.innerHTML = '';
+    images = [];
+    importedRawXml = '';
+    Object.keys(indexes).forEach(k => indexes[k] = []);
+    renderImageSelector();
+    refreshXml();
+    setStatus('New transcription project created.');
+  }
+
+  function getImageOrderFromXml(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.querySelector('parsererror')) return [];
+
+  return getElementsByLocalName(doc, 'graphic')
+    .map(graphic => graphic.getAttribute('url') || '')
+    .map(url => url.split('/').pop())
+    .filter(Boolean);
+}
+
+  function reorderImagesFromXml(xml) {
+    const orderedNames = getImageOrderFromXml(xml);
+    if (!orderedNames.length || !images.length) return;
+
+    const byName = new Map(images.map(img => [img.name, img]));
+    const orderedImages = [];
+
+    orderedNames.forEach(name => {
+      if (byName.has(name)) {
+        orderedImages.push(byName.get(name));
+        byName.delete(name);
+      }
+    });
+
+    // Keep any extra images not mentioned in the XML at the end.
+    images = orderedImages.concat(Array.from(byName.values()));
+  }
+
+  async function loadProjectFiles(files) {
+    const fileList = Array.from(files);
+
+    const xmlFile =
+      fileList.find(f => /(^|\/)transcription\.xml$/i.test(f.webkitRelativePath || f.name)) ||
+      fileList.find(f => f.name.toLowerCase().endsWith('.xml'));
+
+    const imageFiles = fileList.filter(f =>
+      f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)
+    );
+
+    if (imageFiles.length) {
+      loadImages(imageFiles);
+    } else {
+      images = [];
+      renderImageSelector();
+    }
+
+    if (xmlFile) {
+      const xml = await xmlFile.text();
+      importedRawXml = xml;
+
+      reorderImagesFromXml(xml);
+      renderImageSelector();
+
+      loadTeiXmlIntoPages(xml);
+    } else {
+      pageTranscriptions = images.map(() => '');
+      editor.innerHTML = '';
+      refreshXml();
+    }
+
+    setStatus(`Project loaded${xmlFile ? '' : ' without transcription.xml'}${imageFiles.length ? `, ${imageFiles.length} image(s)` : ', no images'}.`);
+  }
+
+  function crc32(buf) {
+    let table = crc32.table;
+    if (!table) {
+      table = crc32.table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        table[i] = c >>> 0;
+      }
+    }
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = table[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function dosDateTime(date = new Date()) {
+    const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() / 2);
+    const day = date.getDate();
+    const month = date.getMonth() + 1;
+    const year = Math.max(1980, date.getFullYear()) - 1980;
+    const d = (year << 9) | (month << 5) | day;
+    return { time: time & 0xffff, date: d & 0xffff };
+  }
+
+  function u16(n) { return [n & 255, (n >>> 8) & 255]; }
+  function u32(n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; }
+  function enc(str) { return new TextEncoder().encode(str); }
+
+  async function makeZip(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    const { time, date } = dosDateTime();
+
+    for (const entry of entries) {
+      const nameBytes = enc(entry.name);
+      const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(await entry.data.arrayBuffer());
+      const crc = crc32(data);
+      const isDir = entry.name.endsWith('/');
+      const local = new Uint8Array([
+        ...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(time), ...u16(date),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0)
+      ]);
+      localParts.push(local, nameBytes, data);
+      const central = new Uint8Array([
+        ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(time), ...u16(date),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0), ...u16(0),
+        ...u16(0), ...u16(0), ...u32(isDir ? 16 : 0), ...u32(offset)
+      ]);
+      centralParts.push(central, nameBytes);
+      offset += local.length + nameBytes.length + data.length;
+    }
+    const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
+    const end = new Uint8Array([
+      ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length),
+      ...u32(centralSize), ...u32(offset), ...u16(0)
+    ]);
+    return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
+  }
+
+  async function saveProject() {
+    refreshXml();
+    const entries = [
+      { name: 'DITO_project/', data: enc('') },
+      { name: 'DITO_project/images/', data: enc('') },
+      { name: 'DITO_project/fonts/', data: enc('') },
+      { name: 'DITO_project/transcription.xml', data: enc(codeMirrorEditor.getValue()) },
+      { name: 'DITO_project/README.txt', data: enc('DITO project\n\n1. Extract this ZIP file.\n2. Keep transcription.xml together with the images/ folder.\n3. To continue working, use Load a project and select the extracted DITO_project folder.\n') }
+    ];
+    for (const img of images) entries.push({ name: `DITO_project/images/${img.name}`, data: img.file });
+    const zip = await makeZip(entries);
+    const url = URL.createObjectURL(zip);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'DITO_project.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setStatus('Saved DITO_project.zip. Extract it before loading it again.');
+  }
+
+  document.querySelectorAll('[data-wrap]').forEach(btn => btn.addEventListener('click', () => wrapSelection(btn.dataset.wrap)));
+  document.querySelectorAll('[data-insert]').forEach(btn => btn.addEventListener('click', () => insertToken(btn.dataset.insert)));
+  document.querySelectorAll('[data-entity]').forEach(btn => btn.addEventListener('click', () => openEntityDialog(btn.dataset.entity)));
+  document.getElementById('abbrBtn').addEventListener('click', openAbbrDialog);
+  document.getElementById('applyEntityBtn').addEventListener('click', applyEntity);
+  document.getElementById('applyAbbrBtn').addEventListener('click', applyAbbr);
+
+  let refreshTimeout;
+
+  editor.addEventListener('input', () => {
+    if (!isSwitchingPage) {
+      saveCurrentPageTranscription();
+
+      clearTimeout(refreshTimeout);
+      refreshTimeout = setTimeout(() => {
+        refreshXml();
+      }, 300);
+
+      setStatus('Unsaved changes.');
+    }
+  });
+  editor.addEventListener('mouseup', saveSelection);
+  editor.addEventListener('keyup', saveSelection);
+
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveSelection();
+      insertToken('lb');
+    }
+  });
+
+  document.getElementById('loadProjectBtn').addEventListener('click', () => projectInput.click());
+  projectInput.addEventListener('change', e => loadProjectFiles(e.target.files));
+  document.getElementById('saveProjectBtn').addEventListener('click', saveProject);
+
+  document.getElementById('toggleXmlBtn').addEventListener('click', (e) => {
+    workspace.classList.toggle('hide-xml');
+    e.currentTarget.innerHTML = workspace.classList.contains('hide-xml') ? '<i class="bi bi-code-slash"></i> Show XML' : '<i class="bi bi-code-slash"></i> Hide XML'; setTimeout(() => codeMirrorEditor.refresh(), 50);
+  });
+  document.getElementById('hideXmlBtn').addEventListener('click', () => document.getElementById('toggleXmlBtn').click());
+  document.getElementById('hideImageBtn').addEventListener('click', () => document.getElementById('toggleImageBtn').click());
+  document.getElementById('toggleImageBtn').addEventListener('click', (e) => {
+    workspace.classList.toggle('hide-image');
+    e.currentTarget.innerHTML = workspace.classList.contains('hide-image') ? '<i class="bi bi-image"></i> Show Image' : '<i class="bi bi-image"></i> Hide Image';
+  });
+
+  document.getElementById('loadImagesBtn').addEventListener('click', () => imageInput.click());
+  imageInput.addEventListener('change', e => loadImages(e.target.files));
+  imageSelector.addEventListener('change', e => showImage(Number(e.target.value)));
+  document.getElementById('prevImageBtn').addEventListener('click', () => showImage(Math.max(0, currentImageIndex - 1)));
+  document.getElementById('nextImageBtn').addEventListener('click', () => showImage(Math.min(images.length - 1, currentImageIndex + 1)));
+  document.getElementById('zoomOutBtn').addEventListener('click', () => zoom(-0.1));
+  document.getElementById('zoomInBtn').addEventListener('click', () => zoom(0.1));
+  document.getElementById('resetZoomBtn').addEventListener('click', () => { currentZoom = 1; pageImage.style.transform = 'scale(1)'; });
+
+  document.getElementById('updateFromXmlBtn').addEventListener('click', updateTranscriptionFromXml);
+  document.getElementById('refreshXmlBtn').addEventListener('click', refreshXml);
+  document.getElementById('loadSampleBtn').addEventListener('click', loadSampleProject);
+
+
+  async function loadSampleProject() {
+    const sampleXmlUrl = 'test/dito-sample/transcription.xml';
+    try {
+      const response = await fetch(sampleXmlUrl);
+      if (!response.ok) throw new Error('Sample XML not found');
+      const xml = await response.text();
+      importedRawXml = xml;
+     codeMirrorEditor.setValue(xml);
+      updateTranscriptionFromXml();
+      images = [];
+      renderImageSelector();
+      setStatus('Sample project loaded. Images can be added later when a sample image set is available.');
+    } catch (err) {
+      alert('The sample project is not available yet. Add test/dito-sample/transcription.xml to the MANO repository, then this button will load it automatically.');
+      setStatus('Sample project not available yet.');
+    }
+  }
+
+  refreshXml();
+})();
+</script>
+</body>
+</html>
